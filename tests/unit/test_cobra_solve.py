@@ -119,6 +119,21 @@ class TestSolveSignature(unittest.TestCase):
                 evaluate(result.tree, {"a": a}, full), a ^ mask ^ full
             )
 
+    def test_solves_an_mba_whose_leaves_are_masked(self):
+        # (a | b) - (a & b) with a = x & C and b = y & D.
+        left, right = "(x0 & 65280)", "(x1 & 4080)"
+        tree = _tree(f"({left} | {right}) - ({left} & {right})", ["a", "b"])
+        result = solve_signature(tree, ["a", "b"], 32)
+
+        self.assertIs(result.status, SolveStatus.SOLVED)
+        self.assertLessEqual(node_count(result.tree), 7)
+        for a in (0, 1, 0x5A5A5A5A, _MASK32):
+            for b in (0, 1, 0xA5A5A5A5, _MASK32):
+                self.assertEqual(
+                    evaluate(result.tree, {"a": a, "b": b}, _MASK32),
+                    (a & 65280) ^ (b & 4080),
+                )
+
     def test_identity_input_reports_unchanged_not_solved(self):
         # The solver only sees a signature, so it cannot judge "unchanged" --
         # it has no input to compare against, and returns Variable(0) here.
