@@ -20,7 +20,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                # 3.11 is the floor because d810 is: cfg-recon-mainline declares
+                # 3.11 is the floor because d810 is: it declares
                 # requires-python >=3.11, so a 3.10 job cannot install the host.
                 python: ["3.11", "3.13"]
         steps:
@@ -34,26 +34,23 @@ jobs:
             # convert.py and detect.py all import it -- so the tests need it
             # even though they never touch the compiled extension.
             #
-            # From cfg-recon-mainline, NOT PyPI. The newest PyPI release is
-            # 0.6.6, which predates d810.core.plugins entirely, so testing
-            # against it failed on missing host modules and said nothing about
-            # this package -- every push to main was red for that reason alone.
-            # cfg-recon-mainline is the d810 this backend is written against.
+            # From d810's main branch, so a change on either side that breaks the
+            # seam shows up here before it is released.
             #
             # The branch is resolved to a commit once and installed by SHA, so
             # the log states exactly which d810 a run tested. A branch name
             # alone would make a red run unreproducible the moment the branch
             # moves.
-            - name: Resolve d810 cfg-recon-mainline
+            - name: Resolve d810 main
               id: d810
               run: |
-                  sha=$(git ls-remote https://github.com/w00tzenheimer/d810-ng.git refs/heads/cfg-recon-mainline | cut -f1)
+                  sha=$(git ls-remote https://github.com/w00tzenheimer/d810-ng.git refs/heads/main | cut -f1)
                   if [ -z "$sha" ]; then
-                      echo "::error::d810-ng has no cfg-recon-mainline branch"
+                      echo "::error::d810-ng has no main branch"
                       exit 1
                   fi
                   echo "sha=$sha" >> "$GITHUB_OUTPUT"
-                  echo "d810-ng cfg-recon-mainline @ \`$sha\`" >> "$GITHUB_STEP_SUMMARY"
+                  echo "d810-ng main @ \`$sha\`" >> "$GITHUB_STEP_SUMMARY"
 
             # z3-solver explicitly: the proof gate (prove.py, width_prove.py) is
             # tested for real PROVED / REFUTED verdicts, and d810 does not

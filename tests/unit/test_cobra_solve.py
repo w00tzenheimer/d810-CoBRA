@@ -93,6 +93,32 @@ class TestSolveSignature(unittest.TestCase):
         result = solve_signature(tree, ["a", "b"], 32)
         self.assertLess(node_count(result.tree), node_count(tree))
 
+    def test_recovers_xor_from_a_bare_and_a_masked_term(self):
+        mask = 0x5CB70EBEA950B5CC
+        full = (1 << 64) - 1
+        x = {"kind": "var", "name": "a"}
+
+        def const(value):
+            return {"kind": "const", "value": value}
+
+        def binary(op, left, right):
+            return {"kind": "bin", "op": op, "a": left, "b": right}
+
+        # 2*(x & C) - x - C - 1 is x ^ ~C.
+        doubled = binary("*", const(2), binary("&", x, const(mask)))
+        tree = binary(
+            "-", binary("-", binary("-", doubled, x), const(mask)), const(1)
+        )
+        result = solve_signature(tree, ["a"], 64)
+
+        self.assertIs(result.status, SolveStatus.SOLVED)
+        self.assertEqual(result.tree["op"], "^")
+        self.assertEqual(node_count(result.tree), 3)
+        for a in (0, 1, mask, full, 0x0123456789ABCDEF):
+            self.assertEqual(
+                evaluate(result.tree, {"a": a}, full), a ^ mask ^ full
+            )
+
     def test_identity_input_reports_unchanged_not_solved(self):
         # The solver only sees a signature, so it cannot judge "unchanged" --
         # it has no input to compare against, and returns Variable(0) here.
